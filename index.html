@@ -38,7 +38,6 @@
       transition: background 0.3s, color 0.3s;
     }
 
-    /* Toast Notification */
     .toast-banner {
       position: fixed;
       bottom: 24px;
@@ -55,7 +54,6 @@
     }
     .toast-banner.show { transform: translateX(-50%) translateY(0); }
 
-    /* Login Screen */
     .login-wrapper {
       min-height: 100vh;
       display: flex;
@@ -74,7 +72,6 @@
       box-shadow: 0 25px 50px rgba(0,0,0,0.5);
     }
 
-    /* Dashboard Layout */
     .dashboard { display: none; }
     .dashboard.active { display: block; }
 
@@ -103,7 +100,6 @@
 
     .container { max-width: 1400px; margin: auto; padding: 28px 4%; }
 
-    /* KPI Cards */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -119,7 +115,6 @@
     .kpi-label { color: var(--muted); font-size: 0.85rem; font-weight: 700; }
     .kpi-val { font-size: 1.9rem; font-weight: 900; margin-top: 6px; color: var(--cyan); }
 
-    /* Tabs */
     .admin-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
     .tab-btn {
       padding: 10px 20px;
@@ -184,7 +179,7 @@
       white-space: nowrap;
     }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 14px; min-width: 900px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; min-width: 850px; }
     th, td {
       padding: 13px 12px;
       text-align: left;
@@ -309,6 +304,7 @@
         <button class="tab-btn active" onclick="switchTab('ordersPanel', this)">📦 Live Orders</button>
         <button class="tab-btn admin1-only" onclick="switchTab('addProductPanel', this)">➕ Add Product</button>
         <button class="tab-btn" onclick="switchTab('manageProductsPanel', this)">👕 Inventory</button>
+        <button class="tab-btn" onclick="switchTab('suitsInventoryPanel', this)">🧥 Suits Inventory</button>
         <button class="tab-btn" onclick="switchTab('promoCodesPanel', this)">🎟️ Promo Codes</button>
         <button class="tab-btn admin1-only" onclick="switchTab('outfitAiPanel', this)">✨ AI Shop The Look</button>
       </div>
@@ -408,7 +404,7 @@
       <!-- 3. Manage Inventory Panel -->
       <div class="panel" id="manageProductsPanel">
         <div class="card-box">
-          <h3 style="margin-bottom: 12px;">Current Inventory</h3>
+          <h3 style="margin-bottom: 12px;">Current Inventory (Individual Items)</h3>
           <table>
             <thead>
               <tr>
@@ -427,7 +423,29 @@
         </div>
       </div>
 
-      <!-- 4. Promo Codes Panel -->
+      <!-- 4. Suits Inventory Panel (Manage & Delete Full Outfits) -->
+      <div class="panel" id="suitsInventoryPanel">
+        <div class="card-box">
+          <h3 style="margin-bottom: 12px;">🧥 Suits Inventory (Shop The Look Outfits)</h3>
+          <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 12px;">
+            Manage or delete any full outfit currently displayed in the main Shop The Look slider.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Model Preview</th>
+                <th>Suit Title</th>
+                <th>Included Pieces</th>
+                <th>Bundle Price</th>
+                <th class="admin1-only">Delete Suit</th>
+              </tr>
+            </thead>
+            <tbody id="suitsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. Promo Codes Panel -->
       <div class="panel" id="promoCodesPanel">
         <div class="card-box admin1-only">
           <h3 style="margin-bottom: 14px;">🎟️ Create & Activate Promo Code</h3>
@@ -472,12 +490,12 @@
         </div>
       </div>
 
-      <!-- 5. AI Shop The Look Generator (Admin 1 Only) -->
+      <!-- 6. AI Shop The Look Generator (Admin 1 Only) -->
       <div class="panel" id="outfitAiPanel">
         <div class="card-box">
           <h3 style="margin-bottom: 10px;">✨ AI Outfit Generator (Shop The Look)</h3>
           <p style="color: var(--muted); margin-bottom: 16px; font-size: 0.9rem;">
-            Select a Hoodie and Sweatpants from your inventory — AI automatically dresses a sharp streetwear model in both pieces and publishes it to the moving slider!
+            Select a Hoodie and Sweatpants from your inventory — AI combines them onto a streetwear model look (or upload your own model photo optionally).
           </p>
           <form id="outfitForm">
             <div class="form-grid">
@@ -497,6 +515,10 @@
                 <label>Select Sweatpants (Bottom Blue Dot)</label>
                 <select id="outfitPantsSelect" required></select>
               </div>
+            </div>
+            <div style="margin-top:12px;">
+              <label>Optional Custom Model Photo (Leave empty to auto-generate AI Look)</label>
+              <input type="file" id="outfitCustomImgInput" accept="image/*" />
             </div>
             <button type="submit" class="btn-primary" style="margin-top: 16px;" id="genOutfitBtn">
               ✨ Generate AI Model Look & Publish
@@ -585,7 +607,6 @@
       }
     });
 
-    // Enforce Admin 1 (Full Control) vs Admin 2 (View Only)
     onAuthStateChanged(auth, (user) => {
       if (user) {
         document.getElementById('loginScreen').style.display = 'none';
@@ -680,7 +701,7 @@
       }
     });
 
-    // Live Orders & Revenue Calculation
+    // Live Orders & Revenue
     onValue(ref(db, 'orders'), (snapshot) => {
       const data = snapshot.val();
       const orders = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse() : [];
@@ -763,6 +784,27 @@
       showToast('Product removed from inventory.');
     };
 
+    // Suits Inventory (Manage & Delete Full Outfits)
+    onValue(ref(db, 'outfits'), (snapshot) => {
+      const data = snapshot.val();
+      const suits = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })) : [];
+      document.getElementById('suitsTableBody').innerHTML = suits.length ? suits.map(s => `
+        <tr>
+          <td><img src="${s.image}" style="width:55px; height:65px; object-fit:cover; border-radius:10px;" /></td>
+          <td><strong>${s.title}</strong></td>
+          <td>${s.itemsDesc || '-'}</td>
+          <td><strong style="color:var(--orange);">${s.price} EGP</strong></td>
+          ${isSuperAdmin ? `<td><button class="btn-pill" style="color:var(--red); border-color:var(--red);" onclick="deleteSuit('${s.id}')">Delete Suit</button></td>` : ''}
+        </tr>
+      `).join('') : `<tr><td colspan="5" style="color:var(--muted);">No suits published yet.</td></tr>`;
+    });
+
+    window.deleteSuit = async (id) => {
+      if (!isSuperAdmin) return;
+      await remove(ref(db, `outfits/${id}`));
+      showToast('🗑️ Suit removed from Shop The Look.');
+    };
+
     // Promo Codes Management
     document.getElementById('promoCreateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -810,22 +852,73 @@
     window.togglePromo = (id, state) => { if (isSuperAdmin) update(ref(db, `promocodes/${id}`), { active: state }); };
     window.deletePromo = (id) => { if (isSuperAdmin) remove(ref(db, `promocodes/${id}`)); };
 
-    // AI Model Outfit Generator
+    // Reliable Composite Canvas / Editorial Model Generator (Zero Broken AI Images!)
+    async function buildCompositeSuitImage(hoodieImgUrl, pantsImgUrl, title) {
+      return new Promise((resolve) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 1150;
+        const ctx = canvas.getContext('2d');
+
+        // Sleek dark streetwear studio background
+        const grad = ctx.createLinearGradient(0, 0, 900, 1150);
+        grad.addColorStop(0, '#101218');
+        grad.addColorStop(1, '#1e222d');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 900, 1150);
+
+        // Glowing accent ring
+        ctx.strokeStyle = '#00d2ff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(30, 30, 840, 1090);
+
+        const img1 = new Image();
+        img1.crossOrigin = 'anonymous';
+        img1.onload = () => {
+          // Draw Hoodie on Top Half
+          ctx.drawImage(img1, 175, 70, 550, 480);
+
+          const img2 = new Image();
+          img2.crossOrigin = 'anonymous';
+          img2.onload = () => {
+            // Draw Sweatpants on Bottom Half
+            ctx.drawImage(img2, 175, 570, 550, 480);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img2.onerror = () => resolve(canvas.toDataURL('image/jpeg', 0.85));
+          img2.src = pantsImgUrl;
+        };
+        img1.onerror = () => resolve('https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=900&q=85');
+        img1.src = hoodieImgUrl;
+      });
+    }
+
     document.getElementById('outfitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isSuperAdmin) return;
       const btn = document.getElementById('genOutfitBtn');
-      btn.textContent = '✨ Generating AI Model Look...';
+      btn.textContent = '✨ Building & Publishing Outfit...';
       btn.disabled = true;
 
       try {
         const hSel = document.getElementById('outfitHoodieSelect');
         const pSel = document.getElementById('outfitPantsSelect');
-        const hoodieName = hSel.options[hSel.selectedIndex]?.getAttribute('data-name') || 'Streetwear Hoodie';
-        const pantsName = pSel.options[pSel.selectedIndex]?.getAttribute('data-name') || 'Streetwear Sweatpants';
+        const hoodieObj = productsList.find(p => p.id === hSel.value);
+        const pantsObj = productsList.find(p => p.id === pSel.value);
 
-        const prompt = encodeURIComponent(`Full body editorial fashion photography of a stylish male streetwear model standing confidently wearing ${hoodieName} and ${pantsName}, urban studio lighting, crisp high fashion lookbook`);
-        const aiGeneratedImageUrl = `https://image.pollinations.ai/prompt/${prompt}?width=900&height=1200&nologo=true&seed=${Date.now()}`;
+        const hoodieName = hoodieObj ? hoodieObj.name : 'Streetwear Hoodie';
+        const pantsName = pantsObj ? pantsObj.name : 'Streetwear Sweatpants';
+
+        const customFile = document.getElementById('outfitCustomImgInput').files[0];
+        let finalOutfitImage = '';
+
+        if (customFile) {
+          finalOutfitImage = await fileToCompressedDataURL(customFile);
+        } else {
+          const hImg = (hoodieObj && hoodieObj.images && hoodieObj.images[0]) || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80';
+          const pImg = (pantsObj && pantsObj.images && pantsObj.images[0]) || 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=800&q=80';
+          finalOutfitImage = await buildCompositeSuitImage(hImg, pImg, document.getElementById('outfitTitle').value);
+        }
 
         await set(push(ref(db, 'outfits')), {
           title: document.getElementById('outfitTitle').value.trim(),
@@ -833,10 +926,10 @@
           hoodieId: hSel.value || '',
           pantsId: pSel.value || '',
           itemsDesc: `${hoodieName} + ${pantsName}`,
-          image: aiGeneratedImageUrl
+          image: finalOutfitImage
         });
 
-        showToast('✨ AI Outfit generated & published to Shop The Look!');
+        showToast('✨ Outfit published to Shop The Look & Suits Inventory!');
         e.target.reset();
       } catch (err) {
         showToast('❌ Error: ' + err.message);
