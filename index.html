@@ -69,7 +69,7 @@
       border-radius: 24px;
       padding: 36px;
       width: 100%;
-      max-width: 430px;
+      max-width: 440px;
       text-align: center;
       box-shadow: 0 25px 50px rgba(0,0,0,0.5);
     }
@@ -97,6 +97,8 @@
       border-radius: 999px;
       font-size: 0.8rem;
       font-weight: 800;
+      display: inline-block;
+      margin-top: 4px;
     }
 
     .container { max-width: 1400px; margin: auto; padding: 28px 4%; }
@@ -140,6 +142,7 @@
       border-radius: 20px;
       padding: 24px;
       margin-bottom: 24px;
+      overflow-x: auto;
     }
 
     .form-grid {
@@ -178,19 +181,21 @@
       cursor: pointer;
       font-weight: 700;
       font-family: inherit;
+      white-space: nowrap;
     }
 
-    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; min-width: 900px; }
     th, td {
-      padding: 14px;
+      padding: 13px 12px;
       text-align: left;
       border-bottom: 1px solid var(--border);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
+      vertical-align: middle;
     }
     [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
-    th { color: var(--muted); font-weight: 800; }
+    th { color: var(--muted); font-weight: 800; white-space: nowrap; }
 
-    .status-pill { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; }
+    .status-pill { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; display: inline-block; }
     .status-Pending { background: rgba(255, 107, 0, 0.2); color: var(--orange); }
     .status-Confirmed { background: rgba(0, 210, 255, 0.2); color: var(--cyan); }
     .status-Delivered { background: rgba(16, 185, 129, 0.2); color: var(--green); }
@@ -217,7 +222,6 @@
   <!-- Admin Login Section -->
   <div class="login-wrapper" id="loginScreen">
     <div class="login-card">
-      <!-- Authentic AZHYPE Skyline Logo -->
       <svg width="86" height="86" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" style="border-radius:50%; margin-bottom:14px; box-shadow:0 0 22px rgba(0,210,255,0.4);">
         <circle cx="110" cy="110" r="105" fill="#f3f3f3" stroke="#111" stroke-width="5"/>
         <circle cx="110" cy="110" r="97" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="22 4 50 3"/>
@@ -235,12 +239,12 @@
       <form id="adminLoginForm" style="text-align: left;">
         <label>Admin Role</label>
         <select id="adminRoleSelect">
-          <option value="admin1">Admin 1 (ali.khaled.lolitos@gmail.com)</option>
+          <option value="admin1">Admin 1 (ali.khalid.lolitos@gmail.com)</option>
           <option value="admin2">Admin 2 (View Only)</option>
         </select>
 
         <label style="display:block; margin-top:12px;">Email</label>
-        <input type="email" id="loginEmail" value="ali.khaled.lolitos@gmail.com" required />
+        <input type="email" id="loginEmail" value="ali.khalid.lolitos@gmail.com" required />
 
         <label style="display:block; margin-top:12px;">Password</label>
         <input type="password" id="loginPassword" required placeholder="••••••••" />
@@ -280,7 +284,7 @@
     </header>
 
     <div class="container">
-      <!-- Analytics KPIs (Automatically excludes Deleted & Cancelled Orders) -->
+      <!-- Analytics KPIs -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Total Revenue</div>
@@ -311,7 +315,7 @@
 
       <!-- 1. Orders Panel -->
       <div class="panel active" id="ordersPanel">
-        <div class="card-box" style="overflow-x: auto;">
+        <div class="card-box">
           <h3 style="margin-bottom: 12px;">Incoming Customer Orders</h3>
           <table>
             <thead>
@@ -403,7 +407,7 @@
 
       <!-- 3. Manage Inventory Panel -->
       <div class="panel" id="manageProductsPanel">
-        <div class="card-box" style="overflow-x: auto;">
+        <div class="card-box">
           <h3 style="margin-bottom: 12px;">Current Inventory</h3>
           <table>
             <thead>
@@ -450,7 +454,7 @@
           </form>
         </div>
 
-        <div class="card-box" style="overflow-x: auto;">
+        <div class="card-box">
           <h3 style="margin-bottom: 12px;">Active & Saved Promo Codes</h3>
           <table>
             <thead>
@@ -527,6 +531,10 @@
     const db = getDatabase(app);
     const auth = getAuth(app);
 
+    const SUPER_ADMIN_EMAILS = [
+      'ali.khalid.lolitos@gmail.com'
+    ];
+
     let currentLang = 'en';
     let productsList = [];
     let isSuperAdmin = false;
@@ -552,7 +560,7 @@
 
     document.getElementById('adminRoleSelect').addEventListener('change', (e) => {
       document.getElementById('loginEmail').value = e.target.value === 'admin1'
-        ? 'ali.khaled.lolitos@gmail.com'
+        ? 'ali.khalid.lolitos@gmail.com'
         : 'admin2@azhype.com';
     });
 
@@ -568,7 +576,7 @@
     });
 
     document.getElementById('resetPassBtn').addEventListener('click', async () => {
-      const targetEmail = document.getElementById('loginEmail').value.trim() || 'ali.khaled.lolitos@gmail.com';
+      const targetEmail = document.getElementById('loginEmail').value.trim() || 'ali.khalid.lolitos@gmail.com';
       try {
         await sendPasswordResetEmail(auth, targetEmail);
         document.getElementById('loginMsg').textContent = `Verification & password reset link sent to ${targetEmail}!`;
@@ -582,7 +590,7 @@
       if (user) {
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('dashboardScreen').classList.add('active');
-        isSuperAdmin = user.email.toLowerCase() === 'ali.khaled.lolitos@gmail.com';
+        isSuperAdmin = SUPER_ADMIN_EMAILS.includes(user.email.toLowerCase());
 
         document.getElementById('activeRoleBadge').textContent = isSuperAdmin
           ? 'ADMIN 1 • FULL CONTROL'
@@ -672,7 +680,7 @@
       }
     });
 
-    // Live Orders & Revenue Calculation (Automatically recalculates when orders are deleted/cancelled)
+    // Live Orders & Revenue Calculation
     onValue(ref(db, 'orders'), (snapshot) => {
       const data = snapshot.val();
       const orders = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse() : [];
@@ -696,14 +704,16 @@
           <td><strong>${o.total} EGP</strong></td>
           <td><span class="status-pill status-${o.status}">${o.status}</span></td>
           ${isSuperAdmin ? `
-            <td style="display:flex; gap:6px; align-items:center;">
-              <select onchange="updateOrderStatus('${o.id}', this.value)" style="margin:0; padding:6px;">
-                <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
-                <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
-                <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-                <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
-              </select>
-              <button class="btn-pill" style="color:var(--red); border-color:var(--red);" onclick="deleteOrder('${o.id}')">Delete</button>
+            <td>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select onchange="updateOrderStatus('${o.id}', this.value)" style="margin:0; padding:6px; width:auto;">
+                  <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
+                  <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
+                  <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+                  <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+                </select>
+                <button class="btn-pill" style="color:var(--red); border-color:var(--red);" onclick="deleteOrder('${o.id}')">Delete</button>
+              </div>
             </td>
           ` : ''}
         </tr>
@@ -786,9 +796,11 @@
           <td>${new Date(p.expiresAt).toLocaleDateString()}</td>
           <td>${p.active ? '🟢 Active' : '🔴 Paused'}</td>
           ${isSuperAdmin ? `
-            <td style="display:flex; gap:8px;">
-              <button class="btn-pill" onclick="togglePromo('${p.id}', ${!p.active})">${p.active ? 'Pause' : 'Activate'}</button>
-              <button class="btn-pill" style="color:var(--red);" onclick="deletePromo('${p.id}')">Delete</button>
+            <td>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-pill" onclick="togglePromo('${p.id}', ${!p.active})">${p.active ? 'Pause' : 'Activate'}</button>
+                <button class="btn-pill" style="color:var(--red);" onclick="deletePromo('${p.id}')">Delete</button>
+              </div>
             </td>
           ` : ''}
         </tr>
@@ -798,7 +810,7 @@
     window.togglePromo = (id, state) => { if (isSuperAdmin) update(ref(db, `promocodes/${id}`), { active: state }); };
     window.deletePromo = (id) => { if (isSuperAdmin) remove(ref(db, `promocodes/${id}`)); };
 
-    // AI Model Outfit Generator (Combines Selected Hoodie & Sweatpants onto a Stylish Standing Model)
+    // AI Model Outfit Generator
     document.getElementById('outfitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isSuperAdmin) return;
