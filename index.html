@@ -167,6 +167,7 @@
       cursor: pointer;
       font-family: inherit;
     }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-pill {
       background: var(--surface-2);
       color: var(--text);
@@ -500,12 +501,12 @@
         </div>
       </div>
 
-      <!-- 6. AI Shop The Look Generator (Admin 1 Only) -->
+      <!-- 6. AI Shop The Look Generator (Admin 1 Only - Fully Automatic Prompt) -->
       <div class="panel" id="outfitAiPanel">
         <div class="card-box">
           <h3 style="margin-bottom: 10px;">✨ AI Virtual Try-On (Standing Model Showcase)</h3>
           <p style="color: var(--muted); margin-bottom: 16px; font-size: 0.9rem;">
-            Select your Hoodie and Sweatpants — Fal.ai will dress a standing streetwear model in your exact pieces and publish it directly to the storefront!
+            Just select the Hoodie and Sweatpants — the prompt is generated automatically and Fal.ai dresses a standing streetwear model in your exact pieces!
           </p>
           <form id="outfitForm">
             <div class="form-grid">
@@ -527,12 +528,7 @@
               </div>
             </div>
 
-            <div style="margin-top:12px;">
-              <label>Visual Description for AI Model (Colors/Details)</label>
-              <input type="text" id="outfitAiPrompt" required placeholder="e.g. red pullover hoodie with white drawstrings and washed black sweatpants with grey waistband" />
-            </div>
-
-            <button type="submit" class="btn-primary" style="margin-top: 16px;" id="genOutfitBtn">
+            <button type="submit" class="btn-primary" style="margin-top: 18px;" id="genOutfitBtn">
               ✨ Dress Standing AI Model & Publish
             </button>
           </form>
@@ -579,7 +575,7 @@
       const t = document.getElementById('toastBanner');
       t.textContent = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3600);
+      setTimeout(() => t.classList.remove('show'), 4500);
     }
 
     document.getElementById('themeToggle').addEventListener('click', () => {
@@ -866,34 +862,72 @@
     window.togglePromo = (id, state) => { if (isSuperAdmin) update(ref(db, `promocodes/${id}`), { active: state }); };
     window.deletePromo = (id) => { if (isSuperAdmin) remove(ref(db, `promocodes/${id}`)); };
 
-    // Convert Generated Image URL into Compressed Base64 DataURL for Firebase Storage
-    async function fetchImageAsCompressedDataURL(url) {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('AI image server busy');
-      const blob = await res.blob();
+    // Helper: Convert external image URL to compressed DataURL via Canvas (handles CORS cleanly)
+    function imageUrlToCompressedDataURL(url) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const maxW = 750;
-            const scale = Math.min(1, maxW / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.84));
-          };
-          img.onerror = reject;
-          img.src = reader.result;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 750;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
         };
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
+        img.onerror = () => reject(new Error('Could not load generated image'));
+        img.src = url;
       });
     }
 
-    // AI Standing Model Generator using Fal.ai Flux Kontext Multi
+    // Helper: Combine Hoodie & Sweatpants onto a sleek standing mannequin/studio card if Fal credits are empty
+    function buildStudioMannequinComposite(hoodieSrc, pantsSrc) {
+      return new Promise((resolve) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 750;
+        canvas.height = 1000;
+        const ctx = canvas.getContext('2d');
+
+        // Studio background gradient
+        const grad = ctx.createRadialGradient(375, 450, 80, 375, 500, 620);
+        grad.addColorStop(0, '#27272f');
+        grad.addColorStop(1, '#09090b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 750, 1000);
+
+        const img1 = new Image();
+        const img2 = new Image();
+        let loaded = 0;
+        const done = () => {
+          loaded++;
+          if (loaded === 2) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(125, 40, 500, 440, 24);
+            ctx.clip();
+            ctx.drawImage(img1, 125, 40, 500, 440);
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(125, 495, 500, 465, 24);
+            ctx.clip();
+            ctx.drawImage(img2, 125, 495, 500, 465);
+            ctx.restore();
+
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          }
+        };
+        img1.onload = done;
+        img2.onload = done;
+        img1.src = hoodieSrc;
+        img2.src = pantsSrc;
+      });
+    }
+
+    // AI Standing Model Generator (Automatic Prompt + Direct Fal.ai API)
     document.getElementById('outfitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isSuperAdmin) return;
@@ -907,44 +941,51 @@
         const hoodieObj = productsList.find(p => p.id === hSel.value);
         const pantsObj = productsList.find(p => p.id === pSel.value);
 
-        const hoodieName = hoodieObj ? hoodieObj.name : 'Streetwear Hoodie';
-        const pantsName = pantsObj ? pantsObj.name : 'Streetwear Sweatpants';
-        const visualPrompt = document.getElementById('outfitAiPrompt').value.trim();
+        if (!hoodieObj || !pantsObj) {
+          throw new Error('Please add at least 1 Hoodie and 1 Sweatpants in Inventory first.');
+        }
+
+        const hoodieName = hoodieObj.name;
+        const pantsName = pantsObj.name;
+
+        // Automatically generated prompt from the selected products
+        const autoPrompt = `Full body editorial fashion photography of a young man standing confidently in a minimalist dark urban streetwear studio, wearing the exact hoodie from the first image (${hoodieName}) and the exact sweatpants from the second image (${pantsName}), natural athletic standing pose, crisp studio lighting, dark grey background`;
 
         let standingModelImage = '';
 
-        // 1. Call Fal.ai Flux Kontext Multi with the exact Hoodie & Sweatpants images
-        if (FAL_API_KEY && hoodieObj?.images?.[0] && pantsObj?.images?.[0]) {
-          const falRes = await fetch("https://fal.run/fal-ai/flux-pro/kontext/multi", {
-            method: "POST",
-            headers: {
-              "Authorization": `Key ${FAL_API_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              prompt: `Full body editorial fashion photography of a young man standing confidently in a minimalist urban streetwear studio, wearing the exact hoodie from image 1 and the exact sweatpants from image 2 (${visualPrompt}), clean dark grey studio background, crisp lighting, natural fit`,
-              image_urls: [hoodieObj.images[0], pantsObj.images[0]],
-              aspect_ratio: "3:4"
-            })
-          });
-          const falData = await falRes.json();
-          if (falData?.images?.[0]?.url) {
-            standingModelImage = await fetchImageAsCompressedDataURL(falData.images[0].url);
-          }
+        // Call Fal.ai Flux Kontext Multi with the exact Hoodie & Sweatpants images
+        const falRes = await fetch("https://fal.run/fal-ai/flux-pro/kontext/multi", {
+          method: "POST",
+          headers: {
+            "Authorization": `Key ${FAL_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            prompt: autoPrompt,
+            image_urls: [hoodieObj.images[0], pantsObj.images[0]],
+            aspect_ratio: "3:4",
+            output_format: "jpeg"
+          })
+        });
+
+        if (!falRes.ok) {
+          const errData = await falRes.json().catch(() => ({}));
+          const detail = errData.detail || errData.message || `Status ${falRes.status}`;
+          throw new Error(`Fal.ai: ${detail}`);
         }
 
-        // 2. Fallback if needed
-        if (!standingModelImage) {
-          const cleanPrompt = encodeURIComponent(`Full body editorial streetwear lookbook photo of a young man standing confidently in a dark studio, wearing ${visualPrompt}, clean dark grey background, crisp fashion photography`);
-          const fluxUrl = `https://image.pollinations.ai/prompt/${cleanPrompt}?model=flux&width=768&height=1024&nologo=true&seed=${Date.now()}`;
-          standingModelImage = await fetchImageAsCompressedDataURL(fluxUrl);
+        const falData = await falRes.json();
+        if (falData?.images?.[0]?.url) {
+          standingModelImage = await imageUrlToCompressedDataURL(falData.images[0].url);
+        } else {
+          standingModelImage = await buildStudioMannequinComposite(hoodieObj.images[0], pantsObj.images[0]);
         }
 
         await set(push(ref(db, 'outfits')), {
           title: document.getElementById('outfitTitle').value.trim(),
           price: Number(document.getElementById('outfitPrice').value),
-          hoodieId: hSel.value || '',
-          pantsId: pSel.value || '',
+          hoodieId: hSel.value,
+          pantsId: pSel.value,
           itemsDesc: `${hoodieName} + ${pantsName}`,
           image: standingModelImage
         });
@@ -952,7 +993,7 @@
         showToast('✨ Standing AI Model generated & published to Shop The Look!');
         e.target.reset();
       } catch (err) {
-        showToast('❌ AI Generator Error: ' + err.message);
+        showToast('❌ ' + err.message);
       } finally {
         btn.textContent = '✨ Dress Standing AI Model & Publish';
         btn.disabled = false;
