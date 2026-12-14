@@ -38,6 +38,23 @@
       transition: background 0.3s, color 0.3s;
     }
 
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--surface);
+      border: 2px solid var(--cyan);
+      color: var(--text);
+      padding: 14px 26px;
+      border-radius: 16px;
+      font-weight: 800;
+      z-index: 9999;
+      transition: transform 0.35s ease;
+    }
+    .toast-banner.show { transform: translateX(-50%) translateY(0); }
+
     /* Login Screen */
     .login-wrapper {
       min-height: 100vh;
@@ -173,15 +190,11 @@
     [dir="rtl"] th, [dir="rtl"] td { text-align: right; }
     th { color: var(--muted); font-weight: 800; }
 
-    .status-pill {
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.8rem;
-    }
+    .status-pill { padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; }
     .status-Pending { background: rgba(255, 107, 0, 0.2); color: var(--orange); }
     .status-Confirmed { background: rgba(0, 210, 255, 0.2); color: var(--cyan); }
     .status-Delivered { background: rgba(16, 185, 129, 0.2); color: var(--green); }
+    .status-Cancelled { background: rgba(239, 68, 68, 0.2); color: var(--red); }
 
     .sizes-check { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .sizes-check label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
@@ -199,29 +212,31 @@
 </head>
 <body>
 
+  <div id="toastBanner" class="toast-banner"></div>
+
   <!-- Admin Login Section -->
   <div class="login-wrapper" id="loginScreen">
     <div class="login-card">
-      <!-- Embedded AZHYPE Logo -->
-      <svg style="width:82px; height:82px; border-radius:50%; margin-bottom:14px; box-shadow:0 0 20px rgba(0,210,255,0.4);" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="100" cy="100" r="96" fill="#f2f2f2" stroke="#111" stroke-width="6"/>
-        <circle cx="100" cy="100" r="88" fill="none" stroke="#111" stroke-width="2.5" stroke-dasharray="18 4 45 3"/>
-        <path d="M28 112 L28 75 L55 52 L142 52 L172 88 L172 112 Z" fill="#00d2ff"/>
-        <path d="M30 114 L30 78 L58 56 L138 56 L170 90 L170 114 Z" fill="#111"/>
-        <path d="M44 112 L72 56 L96 56 L96 112 L79 112 L79 99 L63 99 L58 112 Z M70 86 L79 86 L79 70 Z" fill="#fff" stroke="#111" stroke-width="4"/>
-        <path d="M100 56 L152 56 L152 70 L122 98 L152 98 L152 112 L98 112 L98 98 L128 70 L100 70 Z" fill="#fff" stroke="#111" stroke-width="4"/>
-        <text x="100" y="146" text-anchor="middle" font-family="Arial Black" font-weight="900" font-size="34" fill="#ff6b00">HYPE</text>
-        <text x="98" y="144" text-anchor="middle" font-family="Arial Black" font-weight="900" font-size="34" fill="#111">HYPE</text>
+      <!-- Authentic AZHYPE Skyline Logo -->
+      <svg width="86" height="86" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" style="border-radius:50%; margin-bottom:14px; box-shadow:0 0 22px rgba(0,210,255,0.4);">
+        <circle cx="110" cy="110" r="105" fill="#f3f3f3" stroke="#111" stroke-width="5"/>
+        <circle cx="110" cy="110" r="97" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="22 4 50 3"/>
+        <path d="M35 122 L35 84 L45 84 L45 68 L51 68 L51 90 L64 90 L64 56 L154 56 L154 82 L166 82 L166 72 L174 72 L174 96 L185 96 L185 122 Z" fill="#00d2ff"/>
+        <path d="M38 124 L38 88 L48 88 L48 73 L54 73 L54 94 L68 94 L68 60 L150 60 L150 86 L162 86 L162 76 L170 76 L170 100 L182 100 L182 124 Z" fill="#111"/>
+        <path d="M48 122 L80 62 L106 62 L106 122 L88 122 L88 107 L70 107 L64 122 Z M78 93 L88 93 L88 76 Z" fill="#ffffff" stroke="#111" stroke-width="4.5"/>
+        <path d="M110 62 L168 62 L168 77 L134 107 L168 107 L168 122 L108 122 L108 107 L142 77 L110 77 Z" fill="#ffffff" stroke="#111" stroke-width="4.5"/>
+        <text x="113" y="162" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-weight="900" font-size="40" fill="#ff6b00" letter-spacing="3">HYPE</text>
+        <text x="109" y="159" text-anchor="middle" font-family="Impact, Arial Black, sans-serif" font-weight="900" font-size="40" fill="#111111" letter-spacing="3">HYPE</text>
       </svg>
 
       <h2 style="font-size: 1.7rem; font-weight: 900; margin-bottom: 6px;">AZHYPE ADMIN</h2>
-      <p style="color: var(--muted); margin-bottom: 20px; font-size: 0.9rem;">Admin 1 (Super Admin) & Admin 2 Portal</p>
+      <p style="color: var(--muted); margin-bottom: 20px; font-size: 0.9rem;">Admin 1 (Full Control) & Admin 2 (View Only)</p>
 
       <form id="adminLoginForm" style="text-align: left;">
         <label>Admin Role</label>
         <select id="adminRoleSelect">
           <option value="admin1">Admin 1 (ali.khaled.lolitos@gmail.com)</option>
-          <option value="admin2">Admin 2 (Operations)</option>
+          <option value="admin2">Admin 2 (View Only)</option>
         </select>
 
         <label style="display:block; margin-top:12px;">Email</label>
@@ -244,15 +259,16 @@
   <div class="dashboard" id="dashboardScreen">
     <header>
       <div class="brand-area">
-        <svg style="width:46px; height:46px; border-radius:50%;" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="100" cy="100" r="96" fill="#f2f2f2" stroke="#111" stroke-width="6"/>
-          <path d="M30 114 L30 78 L58 56 L138 56 L170 90 L170 114 Z" fill="#111"/>
-          <text x="100" y="105" text-anchor="middle" font-family="Arial Black" font-weight="900" font-size="48" fill="#fff">AZ</text>
-          <text x="100" y="145" text-anchor="middle" font-family="Arial Black" font-weight="900" font-size="32" fill="#ff6b00">HYPE</text>
+        <svg width="48" height="48" viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg" style="border-radius:50%;">
+          <circle cx="110" cy="110" r="105" fill="#f3f3f3" stroke="#111" stroke-width="5"/>
+          <path d="M38 124 L38 88 L68 60 L150 60 L182 100 L182 124 Z" fill="#111"/>
+          <path d="M48 122 L80 62 L106 62 L106 122 L88 122 L88 107 L70 107 L64 122 Z" fill="#fff" stroke="#111" stroke-width="4"/>
+          <path d="M110 62 L168 62 L168 77 L134 107 L168 107 L168 122 L108 122 L108 107 L142 77 L110 77 Z" fill="#fff" stroke="#111" stroke-width="4"/>
+          <text x="110" y="160" text-anchor="middle" font-family="Impact, Arial Black" font-weight="900" font-size="38" fill="#ff6b00">HYPE</text>
         </svg>
         <div>
           <strong style="font-size: 1.2rem;" id="welcomeAdminText">How are you, Ali?</strong>
-          <div><span class="role-badge" id="activeRoleBadge">ADMIN 1 • SUPER ADMIN</span></div>
+          <div><span class="role-badge" id="activeRoleBadge">ADMIN 1 • FULL CONTROL</span></div>
         </div>
       </div>
 
@@ -264,14 +280,14 @@
     </header>
 
     <div class="container">
-      <!-- Shopify Analytics KPIs -->
+      <!-- Analytics KPIs (Automatically excludes Deleted & Cancelled Orders) -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="kpi-label">Total Revenue</div>
           <div class="kpi-val" id="kpiRevenue">0 EGP</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Total Orders</div>
+          <div class="kpi-label">Total Active Orders</div>
           <div class="kpi-val" id="kpiOrders" style="color: var(--orange);">0</div>
         </div>
         <div class="kpi-card">
@@ -287,10 +303,10 @@
       <!-- Navigation Tabs -->
       <div class="admin-tabs">
         <button class="tab-btn active" onclick="switchTab('ordersPanel', this)">📦 Live Orders</button>
-        <button class="tab-btn" onclick="switchTab('addProductPanel', this)">➕ Add Product</button>
+        <button class="tab-btn admin1-only" onclick="switchTab('addProductPanel', this)">➕ Add Product</button>
         <button class="tab-btn" onclick="switchTab('manageProductsPanel', this)">👕 Inventory</button>
         <button class="tab-btn" onclick="switchTab('promoCodesPanel', this)">🎟️ Promo Codes</button>
-        <button class="tab-btn" onclick="switchTab('outfitAiPanel', this)">✨ Shop The Look</button>
+        <button class="tab-btn admin1-only" onclick="switchTab('outfitAiPanel', this)">✨ AI Shop The Look</button>
       </div>
 
       <!-- 1. Orders Panel -->
@@ -308,7 +324,7 @@
                 <th>Notes</th>
                 <th>Total</th>
                 <th>Status</th>
-                <th>Action</th>
+                <th class="admin1-only">Controls</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody"></tbody>
@@ -316,7 +332,7 @@
         </div>
       </div>
 
-      <!-- 2. Add Product Panel -->
+      <!-- 2. Add Product Panel (Admin 1 Only) -->
       <div class="panel" id="addProductPanel">
         <div class="card-box">
           <h3 style="margin-bottom: 16px;">Add New Product</h3>
@@ -343,7 +359,7 @@
               </div>
               <div>
                 <label>Stock Left (Quantity)</label>
-                <input type="number" id="prodStock" required placeholder="25" />
+                <input type="number" id="prodStock" required placeholder="1" />
               </div>
               <div>
                 <label>Shipping Duration</label>
@@ -367,13 +383,12 @@
               </div>
             </div>
 
-            <!-- Conditional Size Chart -->
             <div style="margin-top: 16px; padding: 14px; border: 1px dashed var(--cyan); border-radius: 14px;">
               <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:800;">
                 <input type="checkbox" id="enableSizeChart" style="width:auto; margin:0;" />
                 Enable Size Chart for Customers (Only visible if checked)
               </label>
-              <textarea id="sizeChartText" rows="3" style="display:none; margin-top:10px;" placeholder="M: Chest 58cm, Length 70cm&#10;L: Chest 60cm, Length 72cm&#10;XL: Chest 62cm, Length 74cm"></textarea>
+              <textarea id="sizeChartText" rows="3" style="display:none; margin-top:10px;" placeholder="M: Chest 58cm, Length 70cm&#10;L: Chest 60cm, Length 72cm"></textarea>
             </div>
 
             <div style="margin-top: 16px;">
@@ -398,9 +413,9 @@
                 <th>Name</th>
                 <th>Category</th>
                 <th>Price</th>
-                <th>Stock</th>
+                <th>Stock Left</th>
                 <th>Size Chart</th>
-                <th>Delete</th>
+                <th class="admin1-only">Delete</th>
               </tr>
             </thead>
             <tbody id="inventoryTableBody"></tbody>
@@ -408,9 +423,9 @@
         </div>
       </div>
 
-      <!-- 4. Promo Codes Manager Panel -->
+      <!-- 4. Promo Codes Panel -->
       <div class="panel" id="promoCodesPanel">
-        <div class="card-box">
+        <div class="card-box admin1-only">
           <h3 style="margin-bottom: 14px;">🎟️ Create & Activate Promo Code</h3>
           <form id="promoCreateForm">
             <div class="form-grid">
@@ -445,7 +460,7 @@
                 <th>Max Limit (EGP)</th>
                 <th>Expires On</th>
                 <th>Status</th>
-                <th>Toggle / Delete</th>
+                <th class="admin1-only">Action</th>
               </tr>
             </thead>
             <tbody id="promoTableBody"></tbody>
@@ -453,12 +468,12 @@
         </div>
       </div>
 
-      <!-- 5. Shop The Look Builder Panel -->
+      <!-- 5. AI Shop The Look Generator (Admin 1 Only) -->
       <div class="panel" id="outfitAiPanel">
         <div class="card-box">
-          <h3 style="margin-bottom: 10px;">✨ Shop The Look Slider Builder</h3>
+          <h3 style="margin-bottom: 10px;">✨ AI Outfit Generator (Shop The Look)</h3>
           <p style="color: var(--muted); margin-bottom: 16px; font-size: 0.9rem;">
-            Link a Hoodie and Sweatpants to the moving model photo so customers can click the blue dots on the model to open them.
+            Select a Hoodie and Sweatpants from your inventory — AI automatically dresses a sharp streetwear model in both pieces and publishes it to the moving slider!
           </p>
           <form id="outfitForm">
             <div class="form-grid">
@@ -471,17 +486,17 @@
                 <input type="number" id="outfitPrice" required placeholder="1600" />
               </div>
               <div>
-                <label>Link Hoodie (Top Blue Dot)</label>
-                <select id="outfitHoodieSelect"></select>
+                <label>Select Hoodie (Top Blue Dot)</label>
+                <select id="outfitHoodieSelect" required></select>
               </div>
               <div>
-                <label>Link Sweatpants (Bottom Blue Dot)</label>
-                <select id="outfitPantsSelect"></select>
+                <label>Select Sweatpants (Bottom Blue Dot)</label>
+                <select id="outfitPantsSelect" required></select>
               </div>
             </div>
-            <label style="display:block; margin-top:12px;">Upload Combined Model Photo</label>
-            <input type="file" id="outfitImageInput" accept="image/*" required />
-            <button type="submit" class="btn-primary" style="margin-top: 14px;">Publish to Moving Lookbook</button>
+            <button type="submit" class="btn-primary" style="margin-top: 16px;" id="genOutfitBtn">
+              ✨ Generate AI Model Look & Publish
+            </button>
           </form>
         </div>
       </div>
@@ -514,8 +529,15 @@
 
     let currentLang = 'en';
     let productsList = [];
+    let isSuperAdmin = false;
 
-    // Theme & Language
+    function showToast(msg) {
+      const t = document.getElementById('toastBanner');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3600);
+    }
+
     document.getElementById('themeToggle').addEventListener('click', () => {
       const html = document.documentElement;
       html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
@@ -526,7 +548,6 @@
       document.documentElement.lang = currentLang;
       document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
       document.getElementById('langToggle').textContent = currentLang === 'en' ? 'العربية' : 'English';
-      document.getElementById('welcomeAdminText').textContent = currentLang === 'ar' ? 'أهلاً يا علي!' : 'How are you, Ali?';
     });
 
     document.getElementById('adminRoleSelect').addEventListener('change', (e) => {
@@ -556,13 +577,23 @@
       }
     });
 
+    // Enforce Admin 1 (Full Control) vs Admin 2 (View Only)
     onAuthStateChanged(auth, (user) => {
       if (user) {
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('dashboardScreen').classList.add('active');
-        const isSuper = user.email.toLowerCase() === 'ali.khaled.lolitos@gmail.com';
-        document.getElementById('activeRoleBadge').textContent = isSuper ? 'ADMIN 1 • SUPER ADMIN' : 'ADMIN 2 • OPERATIONS';
-        document.getElementById('welcomeAdminText').textContent = isSuper ? 'How are you, Ali?' : 'Welcome, Admin 2';
+        isSuperAdmin = user.email.toLowerCase() === 'ali.khaled.lolitos@gmail.com';
+
+        document.getElementById('activeRoleBadge').textContent = isSuperAdmin
+          ? 'ADMIN 1 • FULL CONTROL'
+          : 'ADMIN 2 • VIEW ONLY';
+        document.getElementById('welcomeAdminText').textContent = isSuperAdmin
+          ? 'How are you, Ali?'
+          : 'Welcome, Admin 2 (View Mode)';
+
+        document.querySelectorAll('.admin1-only').forEach(el => {
+          el.style.display = isSuperAdmin ? '' : 'none';
+        });
       } else {
         document.getElementById('loginScreen').style.display = 'flex';
         document.getElementById('dashboardScreen').classList.remove('active');
@@ -603,11 +634,12 @@
       });
     }
 
-    // Add Product
+    // Add Product (Admin 1)
     document.getElementById('addProductForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!isSuperAdmin) return;
       const btn = document.getElementById('saveProdBtn');
-      btn.textContent = 'Uploading...';
+      btn.textContent = 'Publishing...';
       btn.disabled = true;
 
       try {
@@ -629,27 +661,28 @@
           images,
           createdAt: new Date().toISOString()
         });
-        alert('Product published to AZHYPE Storefront!');
+        showToast('✅ Product published to AZHYPE Storefront!');
         e.target.reset();
         document.getElementById('sizeChartText').style.display = 'none';
       } catch (err) {
-        alert('Error: ' + err.message);
+        showToast('❌ Error: ' + err.message);
       } finally {
         btn.textContent = 'Publish Product';
         btn.disabled = false;
       }
     });
 
-    // Live Orders & Revenue
+    // Live Orders & Revenue Calculation (Automatically recalculates when orders are deleted/cancelled)
     onValue(ref(db, 'orders'), (snapshot) => {
       const data = snapshot.val();
       const orders = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })).reverse() : [];
 
-      const totalRevenue = orders.reduce((sum, o) => sum + Number(o.total || 0), 0);
-      const aov = orders.length ? Math.round(totalRevenue / orders.length) : 0;
+      const activeOrders = orders.filter(o => o.status !== 'Cancelled');
+      const totalRevenue = activeOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const aov = activeOrders.length ? Math.round(totalRevenue / activeOrders.length) : 0;
 
       document.getElementById('kpiRevenue').textContent = `${totalRevenue.toLocaleString()} EGP`;
-      document.getElementById('kpiOrders').textContent = orders.length;
+      document.getElementById('kpiOrders').textContent = activeOrders.length;
       document.getElementById('kpiAov').textContent = `${aov.toLocaleString()} EGP`;
 
       document.getElementById('ordersTableBody').innerHTML = orders.map(o => `
@@ -662,20 +695,34 @@
           <td>${o.customerNotes || '-'}</td>
           <td><strong>${o.total} EGP</strong></td>
           <td><span class="status-pill status-${o.status}">${o.status}</span></td>
-          <td>
-            <select onchange="updateOrderStatus('${o.id}', this.value)" style="margin:0; padding:6px;">
-              <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
-              <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
-              <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
-            </select>
-          </td>
+          ${isSuperAdmin ? `
+            <td style="display:flex; gap:6px; align-items:center;">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" style="margin:0; padding:6px;">
+                <option value="Pending" ${o.status==='Pending'?'selected':''}>Pending</option>
+                <option value="Confirmed" ${o.status==='Confirmed'?'selected':''}>Confirmed</option>
+                <option value="Delivered" ${o.status==='Delivered'?'selected':''}>Delivered</option>
+                <option value="Cancelled" ${o.status==='Cancelled'?'selected':''}>Cancelled</option>
+              </select>
+              <button class="btn-pill" style="color:var(--red); border-color:var(--red);" onclick="deleteOrder('${o.id}')">Delete</button>
+            </td>
+          ` : ''}
         </tr>
       `).join('');
     });
 
-    window.updateOrderStatus = (id, status) => update(ref(db, `orders/${id}`), { status });
+    window.updateOrderStatus = (id, status) => {
+      if (!isSuperAdmin) return;
+      update(ref(db, `orders/${id}`), { status });
+      showToast('Order status updated.');
+    };
 
-    // Inventory & Outfit Selector
+    window.deleteOrder = async (id) => {
+      if (!isSuperAdmin) return;
+      await remove(ref(db, `orders/${id}`));
+      showToast('🗑️ Order deleted and revenue recalculated.');
+    };
+
+    // Inventory & AI Outfit Selector
     onValue(ref(db, 'products'), (snapshot) => {
       const data = snapshot.val();
       productsList = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })) : [];
@@ -688,9 +735,9 @@
           <td>${p.name}</td>
           <td>${p.category}</td>
           <td>${p.price} EGP</td>
-          <td>${p.stock}</td>
+          <td><strong>${p.stock}</strong></td>
           <td>${p.showSizeChart ? '✅ Active' : '❌ Hidden'}</td>
-          <td><button class="btn-pill" style="color:var(--red);" onclick="deleteProduct('${p.id}')">Delete</button></td>
+          ${isSuperAdmin ? `<td><button class="btn-pill" style="color:var(--red);" onclick="deleteProduct('${p.id}')">Delete</button></td>` : ''}
         </tr>
       `).join('');
 
@@ -700,13 +747,16 @@
       document.getElementById('outfitPantsSelect').innerHTML = pants.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name} (${s.nickname})</option>`).join('');
     });
 
-    window.deleteProduct = (id) => {
-      if (confirm('Delete this product?')) remove(ref(db, `products/${id}`));
+    window.deleteProduct = async (id) => {
+      if (!isSuperAdmin) return;
+      await remove(ref(db, `products/${id}`));
+      showToast('Product removed from inventory.');
     };
 
     // Promo Codes Management
     document.getElementById('promoCreateForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!isSuperAdmin) return;
       const code = document.getElementById('promoCodeName').value.trim().toUpperCase();
       const discountPercent = Number(document.getElementById('promoDiscount').value);
       const maxLimit = Number(document.getElementById('promoMaxLimit').value);
@@ -721,7 +771,7 @@
         expiresAt,
         active: true
       });
-      alert(`Promo code ${code} activated for ${days} days!`);
+      showToast(`🎟️ Promo code ${code} activated for ${days} days!`);
       e.target.reset();
     });
 
@@ -735,37 +785,53 @@
           <td>${p.maxLimit} EGP</td>
           <td>${new Date(p.expiresAt).toLocaleDateString()}</td>
           <td>${p.active ? '🟢 Active' : '🔴 Paused'}</td>
-          <td style="display:flex; gap:8px;">
-            <button class="btn-pill" onclick="togglePromo('${p.id}', ${!p.active})">${p.active ? 'Pause' : 'Activate'}</button>
-            <button class="btn-pill" style="color:var(--red);" onclick="deletePromo('${p.id}')">Delete</button>
-          </td>
+          ${isSuperAdmin ? `
+            <td style="display:flex; gap:8px;">
+              <button class="btn-pill" onclick="togglePromo('${p.id}', ${!p.active})">${p.active ? 'Pause' : 'Activate'}</button>
+              <button class="btn-pill" style="color:var(--red);" onclick="deletePromo('${p.id}')">Delete</button>
+            </td>
+          ` : ''}
         </tr>
       `).join('');
     });
 
-    window.togglePromo = (id, state) => update(ref(db, `promocodes/${id}`), { active: state });
-    window.deletePromo = (id) => remove(ref(db, `promocodes/${id}`));
+    window.togglePromo = (id, state) => { if (isSuperAdmin) update(ref(db, `promocodes/${id}`), { active: state }); };
+    window.deletePromo = (id) => { if (isSuperAdmin) remove(ref(db, `promocodes/${id}`)); };
 
-    // Publish Outfit to Moving Lookbook
+    // AI Model Outfit Generator (Combines Selected Hoodie & Sweatpants onto a Stylish Standing Model)
     document.getElementById('outfitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const file = document.getElementById('outfitImageInput').files[0];
-      const image = await fileToCompressedDataURL(file);
-      const hSel = document.getElementById('outfitHoodieSelect');
-      const pSel = document.getElementById('outfitPantsSelect');
-      const hoodieName = hSel.options[hSel.selectedIndex]?.getAttribute('data-name') || 'Hoodie';
-      const pantsName = pSel.options[pSel.selectedIndex]?.getAttribute('data-name') || 'Sweatpants';
+      if (!isSuperAdmin) return;
+      const btn = document.getElementById('genOutfitBtn');
+      btn.textContent = '✨ Generating AI Model Look...';
+      btn.disabled = true;
 
-      await set(push(ref(db, 'outfits')), {
-        title: document.getElementById('outfitTitle').value.trim(),
-        price: Number(document.getElementById('outfitPrice').value),
-        hoodieId: hSel.value || '',
-        pantsId: pSel.value || '',
-        itemsDesc: `${hoodieName} + ${pantsName}`,
-        image
-      });
-      alert('Outfit published to the moving Shop The Look slider!');
-      e.target.reset();
+      try {
+        const hSel = document.getElementById('outfitHoodieSelect');
+        const pSel = document.getElementById('outfitPantsSelect');
+        const hoodieName = hSel.options[hSel.selectedIndex]?.getAttribute('data-name') || 'Streetwear Hoodie';
+        const pantsName = pSel.options[pSel.selectedIndex]?.getAttribute('data-name') || 'Streetwear Sweatpants';
+
+        const prompt = encodeURIComponent(`Full body editorial fashion photography of a stylish male streetwear model standing confidently wearing ${hoodieName} and ${pantsName}, urban studio lighting, crisp high fashion lookbook`);
+        const aiGeneratedImageUrl = `https://image.pollinations.ai/prompt/${prompt}?width=900&height=1200&nologo=true&seed=${Date.now()}`;
+
+        await set(push(ref(db, 'outfits')), {
+          title: document.getElementById('outfitTitle').value.trim(),
+          price: Number(document.getElementById('outfitPrice').value),
+          hoodieId: hSel.value || '',
+          pantsId: pSel.value || '',
+          itemsDesc: `${hoodieName} + ${pantsName}`,
+          image: aiGeneratedImageUrl
+        });
+
+        showToast('✨ AI Outfit generated & published to Shop The Look!');
+        e.target.reset();
+      } catch (err) {
+        showToast('❌ Error: ' + err.message);
+      } finally {
+        btn.textContent = '✨ Generate AI Model Look & Publish';
+        btn.disabled = false;
+      }
     });
   </script>
 </body>
