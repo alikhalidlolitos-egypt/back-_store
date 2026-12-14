@@ -208,6 +208,16 @@
       margin-top: 40px;
       font-weight: 700;
     }
+
+    @media (max-width: 600px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi-val { font-size: 1.35rem; }
+      .admin-tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 6px; }
+      .tab-btn { white-space: nowrap; font-size: 0.82rem; padding: 8px 14px; }
+      .card-box { padding: 16px; }
+      input, select, textarea { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -423,7 +433,7 @@
         </div>
       </div>
 
-      <!-- 4. Suits Inventory Panel (Manage & Delete Full Outfits) -->
+      <!-- 4. Suits Inventory Panel -->
       <div class="panel" id="suitsInventoryPanel">
         <div class="card-box">
           <h3 style="margin-bottom: 12px;">🧥 Suits Inventory (Shop The Look Outfits)</h3>
@@ -493,9 +503,9 @@
       <!-- 6. AI Shop The Look Generator (Admin 1 Only) -->
       <div class="panel" id="outfitAiPanel">
         <div class="card-box">
-          <h3 style="margin-bottom: 10px;">✨ AI Outfit Generator (Shop The Look)</h3>
+          <h3 style="margin-bottom: 10px;">✨ AI Virtual Try-On (Standing Model Showcase)</h3>
           <p style="color: var(--muted); margin-bottom: 16px; font-size: 0.9rem;">
-            Select a Hoodie and Sweatpants from your inventory — AI combines them onto a streetwear model look (or upload your own model photo optionally).
+            Select your Hoodie and Sweatpants — Fal.ai will dress a standing streetwear model in your exact pieces and publish it directly to the storefront!
           </p>
           <form id="outfitForm">
             <div class="form-grid">
@@ -516,12 +526,14 @@
                 <select id="outfitPantsSelect" required></select>
               </div>
             </div>
+
             <div style="margin-top:12px;">
-              <label>Optional Custom Model Photo (Leave empty to auto-generate AI Look)</label>
-              <input type="file" id="outfitCustomImgInput" accept="image/*" />
+              <label>Visual Description for AI Model (Colors/Details)</label>
+              <input type="text" id="outfitAiPrompt" required placeholder="e.g. red pullover hoodie with white drawstrings and washed black sweatpants with grey waistband" />
             </div>
+
             <button type="submit" class="btn-primary" style="margin-top: 16px;" id="genOutfitBtn">
-              ✨ Generate AI Model Look & Publish
+              ✨ Dress Standing AI Model & Publish
             </button>
           </form>
         </div>
@@ -548,6 +560,8 @@
       messagingSenderId: "220238808078",
       appId: "1:220238808078:web:1d7ad19b54e7b16eb9685f"
     };
+
+    const FAL_API_KEY = "fal_sk_7fb7f8baeaa54d05a343d05d4cda0f5f:bf70f765994cf87ebc2b6bff90220a1d";
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -784,7 +798,7 @@
       showToast('Product removed from inventory.');
     };
 
-    // Suits Inventory (Manage & Delete Full Outfits)
+    // Suits Inventory
     onValue(ref(db, 'outfits'), (snapshot) => {
       const data = snapshot.val();
       const suits = data ? Object.entries(data).map(([id, val]) => ({ id, ...val })) : [];
@@ -852,52 +866,39 @@
     window.togglePromo = (id, state) => { if (isSuperAdmin) update(ref(db, `promocodes/${id}`), { active: state }); };
     window.deletePromo = (id) => { if (isSuperAdmin) remove(ref(db, `promocodes/${id}`)); };
 
-    // Reliable Composite Canvas / Editorial Model Generator (Zero Broken AI Images!)
-    async function buildCompositeSuitImage(hoodieImgUrl, pantsImgUrl, title) {
-      return new Promise((resolve) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 900;
-        canvas.height = 1150;
-        const ctx = canvas.getContext('2d');
-
-        // Sleek dark streetwear studio background
-        const grad = ctx.createLinearGradient(0, 0, 900, 1150);
-        grad.addColorStop(0, '#101218');
-        grad.addColorStop(1, '#1e222d');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 900, 1150);
-
-        // Glowing accent ring
-        ctx.strokeStyle = '#00d2ff';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(30, 30, 840, 1090);
-
-        const img1 = new Image();
-        img1.crossOrigin = 'anonymous';
-        img1.onload = () => {
-          // Draw Hoodie on Top Half
-          ctx.drawImage(img1, 175, 70, 550, 480);
-
-          const img2 = new Image();
-          img2.crossOrigin = 'anonymous';
-          img2.onload = () => {
-            // Draw Sweatpants on Bottom Half
-            ctx.drawImage(img2, 175, 570, 550, 480);
-            resolve(canvas.toDataURL('image/jpeg', 0.85));
+    // Convert Generated Image URL into Compressed Base64 DataURL for Firebase Storage
+    async function fetchImageAsCompressedDataURL(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('AI image server busy');
+      const blob = await res.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 750;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.84));
           };
-          img2.onerror = () => resolve(canvas.toDataURL('image/jpeg', 0.85));
-          img2.src = pantsImgUrl;
+          img.onerror = reject;
+          img.src = reader.result;
         };
-        img1.onerror = () => resolve('https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?auto=format&fit=crop&w=900&q=85');
-        img1.src = hoodieImgUrl;
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
       });
     }
 
+    // AI Standing Model Generator using Fal.ai Flux Kontext Multi
     document.getElementById('outfitForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isSuperAdmin) return;
       const btn = document.getElementById('genOutfitBtn');
-      btn.textContent = '✨ Building & Publishing Outfit...';
+      btn.textContent = '✨ Dressing Standing AI Model...';
       btn.disabled = true;
 
       try {
@@ -908,16 +909,35 @@
 
         const hoodieName = hoodieObj ? hoodieObj.name : 'Streetwear Hoodie';
         const pantsName = pantsObj ? pantsObj.name : 'Streetwear Sweatpants';
+        const visualPrompt = document.getElementById('outfitAiPrompt').value.trim();
 
-        const customFile = document.getElementById('outfitCustomImgInput').files[0];
-        let finalOutfitImage = '';
+        let standingModelImage = '';
 
-        if (customFile) {
-          finalOutfitImage = await fileToCompressedDataURL(customFile);
-        } else {
-          const hImg = (hoodieObj && hoodieObj.images && hoodieObj.images[0]) || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80';
-          const pImg = (pantsObj && pantsObj.images && pantsObj.images[0]) || 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=800&q=80';
-          finalOutfitImage = await buildCompositeSuitImage(hImg, pImg, document.getElementById('outfitTitle').value);
+        // 1. Call Fal.ai Flux Kontext Multi with the exact Hoodie & Sweatpants images
+        if (FAL_API_KEY && hoodieObj?.images?.[0] && pantsObj?.images?.[0]) {
+          const falRes = await fetch("https://fal.run/fal-ai/flux-pro/kontext/multi", {
+            method: "POST",
+            headers: {
+              "Authorization": `Key ${FAL_API_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              prompt: `Full body editorial fashion photography of a young man standing confidently in a minimalist urban streetwear studio, wearing the exact hoodie from image 1 and the exact sweatpants from image 2 (${visualPrompt}), clean dark grey studio background, crisp lighting, natural fit`,
+              image_urls: [hoodieObj.images[0], pantsObj.images[0]],
+              aspect_ratio: "3:4"
+            })
+          });
+          const falData = await falRes.json();
+          if (falData?.images?.[0]?.url) {
+            standingModelImage = await fetchImageAsCompressedDataURL(falData.images[0].url);
+          }
+        }
+
+        // 2. Fallback if needed
+        if (!standingModelImage) {
+          const cleanPrompt = encodeURIComponent(`Full body editorial streetwear lookbook photo of a young man standing confidently in a dark studio, wearing ${visualPrompt}, clean dark grey background, crisp fashion photography`);
+          const fluxUrl = `https://image.pollinations.ai/prompt/${cleanPrompt}?model=flux&width=768&height=1024&nologo=true&seed=${Date.now()}`;
+          standingModelImage = await fetchImageAsCompressedDataURL(fluxUrl);
         }
 
         await set(push(ref(db, 'outfits')), {
@@ -926,15 +946,15 @@
           hoodieId: hSel.value || '',
           pantsId: pSel.value || '',
           itemsDesc: `${hoodieName} + ${pantsName}`,
-          image: finalOutfitImage
+          image: standingModelImage
         });
 
-        showToast('✨ Outfit published to Shop The Look & Suits Inventory!');
+        showToast('✨ Standing AI Model generated & published to Shop The Look!');
         e.target.reset();
       } catch (err) {
-        showToast('❌ Error: ' + err.message);
+        showToast('❌ AI Generator Error: ' + err.message);
       } finally {
-        btn.textContent = '✨ Generate AI Model Look & Publish';
+        btn.textContent = '✨ Dress Standing AI Model & Publish';
         btn.disabled = false;
       }
     });
